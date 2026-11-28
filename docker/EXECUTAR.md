@@ -1,53 +1,87 @@
-# Backend e MySQL com Docker
+# Executar ServiçosJá completo
 
 Abra o Docker Desktop e aguarde o motor iniciar. No PowerShell, entre na raiz do projeto (pasta do compose.yaml).
 
-O arquivo .env local foi preparado. Em outra cópia do projeto, execute o comando abaixo e substitua os três valores no arquivo .env. JWT_SECRET deve ter pelo menos 32 caracteres. Não envie .env para o GitHub.
+## Configuração
+
+Mantenha o .env existente. Somente em uma nova cópia, execute:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-## Executar a imagem publicada
+Substitua as três configurações. JWT_SECRET deve ter ao menos 32 caracteres. Não envie .env ao GitHub. Não altere as senhas de um volume já inicializado: mudar .env não troca a senha gravada no MySQL.
 
-A imagem do backend está em https://hub.docker.com/r/jlucasgoat/servicoja-backend e usa a tag 1.0. O MySQL usa a imagem oficial mysql:8.4. Não é necessário instalar Java ou Maven para executar as imagens.
+## Construir e executar esta integração
 
 ```powershell
 docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build
+docker compose pull mysql
+docker compose build backend frontend
+docker compose up -d --no-build --pull never
 docker compose ps
-docker compose logs --tail=80 backend
+docker compose logs --tail=80 backend frontend
 ```
 
-Abra http://localhost:8080/swagger-ui.html depois que o backend terminar de iniciar. Se a porta 8080 já estiver ocupada, altere o lado esquerdo de 8080:8080 no Compose e a porta da URL.
+O backend executa os testes Maven durante o build. O frontend executa os testes HTTP, a verificação TypeScript e a compilação Vite. A primeira execução baixa dependências. Se algum build falhar, pare e confira a mensagem.
 
-## Compilar alterações do código
+Depois que o backend iniciar, abra:
 
-Se modificar o backend, gere uma nova imagem. Para não substituir a tag publicada 1.0 localmente, use uma tag local durante o desenvolvimento:
+- Aplicação: http://localhost:3000
+- Swagger: http://localhost:8080/swagger-ui.html
+
+As tags desta versão são jlucasgoat/servicoja-backend:1.1 e jlucasgoat/servicoja-frontend:1.0. Elas ainda precisam ser construídas, validadas e publicadas. A imagem backend:1.0 já publicada não tem a nova rota do catálogo.
+
+## Roteiro de teste
+
+1. Entre com o cliente criado anteriormente ou crie uma conta de teste.
+2. No perfil, cadastre endereço e coordenadas do local de teste.
+3. Em outro navegador ou janela privada, crie um prestador e configure endereço próximo, serviço, preço mínimo, raio e horários.
+4. Como cliente, crie um pedido desse mesmo serviço. O valor deve cobrir o preço mínimo do prestador e o custo de deslocamento.
+5. Como prestador, atualize os convites, aceite e abra o pedido.
+6. Envie mensagens dos dois lados; inicie e conclua o serviço pelo prestador.
+7. Como cliente, confira o status, avalie e, se desejar, registre o pagamento simulado, sem cobrança real.
+8. Recrie os containers sem apagar o volume e confirme a persistência.
+
+Configure o prestador ANTES de criar o pedido: não há convites retroativos. A sessão é separada por aba. O catálogo inicial opcional não cria usuários e não apaga registros; ele é ativado por CATALOGO_DEMO_ENABLED=true no Compose. Pode ser desativado com "false". Não substitui o script SQL da entrega.
+
+## Publicar depois de validar
 
 ```powershell
-docker build -t servicoja-backend:local ./backend
+docker login
+docker push jlucasgoat/servicoja-backend:1.1
+docker push jlucasgoat/servicoja-frontend:1.0
 ```
 
-O Dockerfile usa Java 17 e Maven em uma etapa de compilação que executa os testes. A imagem final contém o JAR e o Java, executando com usuário sem privilégios de administrador. Mudanças no código não alteram automaticamente a imagem 1.0 do Docker Hub. Uma nova publicação deve receber outra versão e ser referenciada no Compose.
+Depois de publicar as duas imagens, outra pessoa pode executar:
 
-Para parar sem apagar os dados:
+```powershell
+docker compose pull
+docker compose up -d --no-build
+```
+
+## Componentes
+
+| Serviço | Acesso | Responsabilidade |
+| --- | --- | --- |
+| frontend | localhost:3000 | Nginx entrega a interface e encaminha /api para backend:8080 |
+| backend | localhost:8080 | API Java, autenticação e regras de negócio |
+| mysql | mysql:3306, apenas na rede interna | Banco no volume mysql_data |
+
+O banco passa em SELECT 1 antes de o backend iniciar. O frontend pode iniciar antes de a API ficar pronta; aguarde Started ServicoJaApplication e atualize a página. As senhas e a chave JWT ficam no ambiente do backend, não no código entregue ao navegador. A configuração é de desenvolvimento local, com Hibernate ddl-auto=update.
+
+Para parar preservando os dados:
 
 ```powershell
 docker compose down
 ```
 
-O volume mysql_data mantém os dados. Não use down -v a menos que queira apagar o banco. O MySQL não expõe uma porta no computador; o backend acessa o banco pela rede interna do Compose.
+Não use down -v a menos que queira apagar o banco. Não é necessário apagar o volume para instalar a integração.
 
-## Validação realizada
+## Evidências e limites
 
-Os relatórios Maven da execução local registraram 162 testes, sem falhas, erros ou testes ignorados. A configuração Compose passou em docker compose config --quiet.
+Na etapa anterior, backend 1.0 e MySQL foram executados e cadastro (201), login (200) e persistência foram confirmados pelo usuário.
 
-Na execução feita pelo usuário, o MySQL ficou healthy e o backend iniciou conectado ao banco. Cadastro retornou HTTP 201 e login retornou HTTP 200. O login continuou funcionando após recriar os containers sem apagar o volume. Depois de baixar e iniciar jlucasgoat/servicoja-backend:1.0, o login também retornou HTTP 200. Isso valida a inicialização, autenticação e persistência; os demais fluxos não foram verificados manualmente nesta etapa.
+Nesta integração, 166 testes JUnit passaram com dependências em cache e um lançador local, pois o Maven não resolveu o cache neste ambiente. Os 16 testes HTTP passaram, assim como a validação Compose e a conferência de sintaxe e tipos com declarações locais.
 
-## Componentes
-
-O navegador acessa a API pela porta 8080. O backend se conecta ao endereço mysql:3306 na rede interna do Compose. O serviço de banco precisa passar na verificação SELECT 1 antes da inicialização do backend. As credenciais são fornecidas por variáveis de ambiente. O volume mysql_data armazena os dados.
-
-Esta etapa usa Hibernate ddl-auto=update para desenvolvimento. Frontend, script SQL de entrega e documentação completa da arquitetura continuam pendentes. Quando houver frontend, será necessário incluí-lo no Compose e publicar sua imagem.
+O usuário confirmou o build Vite/Tailwind e a execução dos três containers, além de testar o fluxo principal pelo navegador. Depois das últimas alterações, reconstrua o frontend e confira a consulta do pagamento já registrado. O motor Docker e o download npm estão bloqueados para o ambiente de edição. As novas imagens não foram publicadas. A cópia integrada não sincroniza automaticamente com futuras mudanças do Lovable.
