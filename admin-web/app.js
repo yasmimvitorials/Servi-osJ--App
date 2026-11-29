@@ -8,21 +8,25 @@ let servicos = [];
 let modo = null; // {tipo:'categoria'|'servico', id|null}
 
 // ---------- API ----------
-async function api(path, { method = 'GET', body } = {}) {
+// publica = true: rota que não usa token (login). Assim um token antigo guardado no navegador
+// não é enviado junto e não atrapalha a tentativa de entrar.
+async function api(path, { method = 'GET', body, publica = false } = {}) {
   let res;
   try {
     res = await fetch(API + path, {
       method,
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: 'Bearer ' + token } : {})
+        ...(token && !publica ? { Authorization: 'Bearer ' + token } : {})
       },
       body: body ? JSON.stringify(body) : undefined
     });
-  } catch {
+  } catch (e) {
+    console.error('Falha de rede/CORS ao chamar', API + path, e);
     throw new Error('Não foi possível conectar à API. Verifique se ela está rodando e se o CORS está liberado.');
   }
-  if (res.status === 401 && token) { sair('Sessão expirada. Entre novamente.'); throw new Error('Sessão expirada.'); }
+  // 401 em rota protegida = token expirado ou inválido. No login, 401 significa senha errada.
+  if (res.status === 401 && !publica) { sair('Sessão expirada. Entre novamente.'); throw new Error('Sessão expirada.'); }
   if (res.status === 204) return null;
   let dados = null;
   try { dados = await res.json(); } catch { /* 401/403 podem vir sem corpo */ }
@@ -50,13 +54,14 @@ $('form-login').addEventListener('submit', async (e) => {
   try {
     const r = await api('/auth/login', {
       method: 'POST',
+      publica: true,
       body: { email: $('login-email').value.trim(), senha: $('login-senha').value }
     });
     if (r.perfil !== 'ADMIN') throw new Error('Esta conta não é de administrador.');
     token = r.token;
     sessionStorage.setItem('token', token);
     $('login-senha').value = '';
-    iniciar();
+    await iniciar();
   } catch (err) {
     erro.textContent = err.message;
     erro.hidden = false;
@@ -65,6 +70,8 @@ $('form-login').addEventListener('submit', async (e) => {
 
 function sair(msg) {
   token = null;
+  categorias = [];
+  servicos = [];
   sessionStorage.removeItem('token');
   $('tela-app').hidden = true;
   $('tela-login').hidden = false;
@@ -154,7 +161,11 @@ function abrirModal(tipo, item) {
   $('m-nome').value = item?.nome ?? '';
   $('m-desc').value = item?.descricao ?? '';
   $('m-cat').innerHTML = categorias.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
-  if (srv) $('m-cat').value = item?.categoriaId ?? $('filtro-categoria').value ?? '';
+  if (srv) {
+    // CORREÇÃO: o filtro "Todas as categorias" tem valor '' (texto vazio), e '' não é "nulo" para o ??.
+    // Com || caímos para a primeira categoria da lista, em vez de deixar o campo sem seleção.
+    $('m-cat').value = item?.categoriaId || $('filtro-categoria').value || categorias[0]?.id || '';
+  }
   $('modal-erro').hidden = true;
   $('modal').showModal();
 }
