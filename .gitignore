@@ -20,7 +20,11 @@ target/
 # Sistema operacional
 .DS_Store
 Thumbs.db
+
+application-local.properties
+=======
 # Frontend web
 node_modules/
 dist/
 coverage/
+
