@@ -31,3 +31,17 @@ build/
 
 ### VS Code ###
 .vscode/
+
+application-local.properties
+
+# Regras adicionais de segurança e ambiente
+*.class
+.metadata/
+*.mv.db
+*.trace.db
+.env
+.env.*
+!.env.example
+application-local.properties
+.DS_Store
+Thumbs.db
