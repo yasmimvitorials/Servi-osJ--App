@@ -1,6 +1,5 @@
 package br.com.servicosja.backend.service;
 
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -228,4 +227,3 @@ public class CatalogoServiceTest {
 	        assertThrows(RecursoNaoEncontradoException.class, () -> catalogoService.excluirServico(99L));
 	    }
 	}
-
