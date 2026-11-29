@@ -1,0 +1,13 @@
+.git/
+.env
+.env.*
+**/target/
+**/node_modules/
+**/dist/
+**/coverage/
+**/*.log
+backend/
+database/
+android/
+docker/
+docs/
