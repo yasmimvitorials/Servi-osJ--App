@@ -40,7 +40,7 @@ export default function App() {
     setLoading(true); setError('');
     const token = auth.token;
     Promise.all([
-      api<Profile>('/usuarios/me', token), api<Service[]>('/catalogo/servicos', token), api<Order[]>('/pedidos/meus', token),
+      api<Profile>('/usuarios/me', token), api<Service[]>('/servicos', token), api<Order[]>('/pedidos/meus', token),
       auth.perfil === 'PRESTADOR' ? api<Invite[]>('/pedidos/convites', token) : Promise.resolve([]),
       auth.perfil === 'PRESTADOR' ? api<Offer[]>('/prestadores/me/servicos', token) : Promise.resolve([]),
       auth.perfil === 'PRESTADOR' ? api<Slot[]>('/prestadores/me/disponibilidade', token) : Promise.resolve([]),

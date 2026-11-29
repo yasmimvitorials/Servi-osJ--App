@@ -18,12 +18,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class CorsConfig {
 	 private final List<String> origensPermitidas;
 
-	    public CorsConfig(@Value("${cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500}") String origens) {
+	 
+	    public CorsConfig(@Value("${cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500,http://localhost:5173}") String origens) {
 	        this.origensPermitidas = Arrays.stream(origens.split(","))
 	                .map(String::trim)
 	                .filter(o -> !o.isEmpty())
 	                .toList();
 	    }
+
 
 	    @Bean
 	    public CorsConfigurationSource corsConfigurationSource() {
