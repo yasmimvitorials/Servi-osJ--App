@@ -31,8 +31,8 @@ public class CorsConfig {
 	        configuracao.setAllowedOrigins(origensPermitidas);
 	        configuracao.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 	        configuracao.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
-	        configuracao.setAllowCredentials(false);   // o token vai no cabeçalho Authorization, não em cookie
-	        configuracao.setMaxAge(3600L);              // o navegador pode guardar a autorização por 1 hora
+	        configuracao.setAllowCredentials(false);   
+	        configuracao.setMaxAge(3600L);              
 
 	        UrlBasedCorsConfigurationSource fonte = new UrlBasedCorsConfigurationSource();
 	        fonte.registerCorsConfiguration("/**", configuracao);
