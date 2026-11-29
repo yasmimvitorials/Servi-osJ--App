@@ -1,7 +1,7 @@
 -- ServicoJa: dados iniciais do catalogo (categorias e servicos)
--- Rode DEPOIS de iniciar a API pelo menos uma vez (o Spring cria as tabelas).
+-- Execute depois de 01_estrutura.sql (ou depois de a API criar as tabelas).
 -- O script pode ser executado mais de uma vez: nao duplica registros.
--- O usuario administrador NAO e criado aqui: a API cria sozinha ao subir (senha em BCrypt).
+-- O administrador é criado somente pela API, quando ADMIN_ENABLED=true e as credenciais estão configuradas.
 
 USE servicoja;
 SET NAMES utf8mb4;

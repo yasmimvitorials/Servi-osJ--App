@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let API = localStorage.getItem('apiUrl') || 'http://localhost:8080';
+const API = window.location.protocol === 'file:' ? 'http://localhost:8080' : window.location.origin + '/api';
 let token = sessionStorage.getItem('token');
 let categorias = [];
 let servicos = [];
@@ -43,14 +43,11 @@ async function api(path, { method = 'GET', body, publica = false } = {}) {
 }
 
 // ---------- Login / sessão ----------
-$('login-api').value = API;
 
 $('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
   const erro = $('login-erro');
   erro.hidden = true;
-  API = $('login-api').value.replace(/\/+$/, '');
-  localStorage.setItem('apiUrl', API);
   try {
     const r = await api('/auth/login', {
       method: 'POST',

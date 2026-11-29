@@ -17,7 +17,7 @@ O upload de fotos não foi implementado: a API recebe URLs, mas não armazena ar
 Com Node 22 atualizado e npm, na pasta frontend:
 
 ```powershell
-npm install
+npm ci
 npm test
 npm run build
 npm run dev
@@ -29,8 +29,12 @@ O backend deve estar rodando em localhost:8080. Para executar o sistema com Dock
 
 16 testes do cliente HTTP passaram. A sintaxe TypeScript/TSX foi conferida e houve verificação de tipos com declarações locais de React e interfaces auxiliares; ela não substitui o build com as dependências exatas.
 
-O usuário confirmou o build Docker e os fluxos de login, perfil, pedidos, mensagens, conclusão, avaliação e pagamento simulado na versão anterior desta revisão. A última correção de consulta persistente do pagamento precisa de novo build e conferência visual. As imagens novas ainda não foram publicadas.
+O usuário confirmou o build Docker e os fluxos principais na versão anterior. Esta revisão acrescenta o painel no mesmo container e atualiza o proxy; ela precisa de novo build e conferência visual. As novas tags estão documentadas abaixo.
 
 ## Revisão final
+
+O painel administrativo agora é servido pelo mesmo Nginx em /admin/. O build Docker deve usar a raiz do repositório como contexto: `docker build -f frontend/Dockerfile -t jlucasgoat/servicoja-frontend:1.1 .`, ou simplesmente `docker compose build frontend`. O Dockerfile usa package-lock.json e também executa os testes do painel.
+
+As imagens backend:1.1 e frontend:1.0 da versão anterior já foram publicadas. As tags desta revisão, backend:1.2 e frontend:1.1, ainda precisam ser construídas, testadas e publicadas. O cliente web mantém 16 testes HTTP; a validação completa está em ../docs/VALIDACAO.md.
 
 A aba Início mantém os atalhos e os três pedidos recentes. A aba Pedidos tem busca, filtros por situação, endereço, participantes, datas e valores. A avaliação consulta o registro salvo e permite uma avaliação por pessoa em cada pedido. O pagamento também consulta o banco antes de oferecer nova simulação. A proteção contra duplicação continua no backend.

@@ -1,18 +1,29 @@
-# Executar ServiçosJá completo
+# Executar e atualizar os containers
 
-Abra o Docker Desktop e aguarde o motor iniciar. No PowerShell, entre na raiz do projeto (pasta do compose.yaml).
+## Preservar a instalação atual
 
-## Configuração
+Mantenha o .env e o volume mysql_data. O Compose agora fixa o nome do projeto em servicosja, que é o mesmo da instalação anterior feita na pasta ServicosJa. Assim, a revisão continua usando servicosja_mysql_data, mesmo se estiver em outra pasta. Não execute a versão antiga e a revisão ao mesmo tempo. Não use down -v para atualizar.
 
-Mantenha o .env existente. Somente em uma nova cópia, execute:
+Se sua instalação anterior usou outro nome com docker compose -p, continue usando o mesmo -p nos comandos. Os dados não são transferidos entre volumes de projetos diferentes.
 
-```powershell
-Copy-Item .env.example .env
+## Variáveis
+
+Em uma nova cópia, execute `Copy-Item .env.example .env` e preencha as senhas e uma JWT_SECRET com pelo menos 32 caracteres. Se já existe .env, preserve os valores: mudar a variável não troca a senha do MySQL já inicializado.
+
+A criação do administrador é desativada por padrão e não impede a API de iniciar. Para ativar, abra o .env com `notepad .env` e configure:
+
+```dotenv
+ADMIN_ENABLED=true
+ADMIN_EMAIL=admin@example.com
+ADMIN_SENHA=substitua-por-uma-senha-forte
+ADMIN_CPF=11144477735
 ```
 
-Substitua as três configurações. JWT_SECRET deve ter ao menos 32 caracteres. Não envie .env ao GitHub. Não altere as senhas de um volume já inicializado: mudar .env não troca a senha gravada no MySQL.
+O CPF de teste e o e-mail não podem pertencer a um cliente ou prestador. ADMIN_SENHA é uma senha comum com pelo menos 8 caracteres; a API gera o hash BCrypt. O inicializador não altera senhas de administradores existentes. Após a primeira criação, ADMIN_ENABLED pode voltar a false sem excluir a conta.
 
-## Construir e executar esta integração
+## Construir esta revisão
+
+Abra o Docker Desktop e, no PowerShell, entre na pasta que contém o compose.yaml revisado:
 
 ```powershell
 docker compose config --quiet
@@ -20,68 +31,62 @@ docker compose pull mysql
 docker compose build backend frontend
 docker compose up -d --no-build --pull never
 docker compose ps
-docker compose logs --tail=80 backend frontend
+docker compose logs --tail=80 backend frontend mysql
 ```
 
-O backend executa os testes Maven durante o build. O frontend executa os testes HTTP, a verificação TypeScript e a compilação Vite. A primeira execução baixa dependências. Se algum build falhar, pare e confira a mensagem.
+Os builds executam os testes. Se algum comando falhar, não avance até conferir o erro. O build web usa o contexto da raiz para incluir frontend e admin-web, com npm ci e package-lock.json.
 
-Depois que o backend iniciar, abra:
-
-- Aplicação: http://localhost:3000
+- Site: http://localhost:3000
+- Administração: http://localhost:3000/admin/
 - Swagger: http://localhost:8080/swagger-ui.html
 
-As tags desta versão são jlucasgoat/servicoja-backend:1.1 e jlucasgoat/servicoja-frontend:1.0. Elas ainda precisam ser construídas, validadas e publicadas. A imagem backend:1.0 já publicada não tem a nova rota do catálogo.
+O Nginx entrega as duas interfaces e encaminha /api/ para a API Java. Aguarde a mensagem Started ServicoJaApplication antes de testar login.
 
-## Roteiro de teste
+## Banco novo e banco existente
 
-1. Entre com o cliente criado anteriormente ou crie uma conta de teste.
-2. No perfil, cadastre endereço e coordenadas do local de teste.
-3. Em outro navegador ou janela privada, crie um prestador e configure endereço próximo, serviço, preço mínimo, raio e horários.
-4. Como cliente, crie um pedido desse mesmo serviço. O valor deve cobrir o preço mínimo do prestador e o custo de deslocamento.
-5. Como prestador, atualize os convites, aceite e abra o pedido.
-6. Envie mensagens dos dois lados; inicie e conclua o serviço pelo prestador.
-7. Como cliente, confira o status, avalie e, se desejar, registre o pagamento simulado, sem cobrança real.
-8. Recrie os containers sem apagar o volume e confirme a persistência.
+No primeiro início com volume vazio, o MySQL executa automaticamente 01_estrutura.sql e 02_dados_iniciais.sql. Não são executados novamente quando o volume já existe. Os scripts não contêm DROP TABLE e não criam usuários.
 
-Configure o prestador ANTES de criar o pedido: não há convites retroativos. A sessão é separada por aba. O catálogo inicial opcional não cria usuários e não apaga registros; ele é ativado por CATALOGO_DEMO_ENABLED=true no Compose. Pode ser desativado com "false". Não substitui o script SQL da entrega.
+Em um volume já usado, o catálogo não é alterado automaticamente. Para importar as categorias e serviços novos sem apagar pedidos, siga [database/README.md](../database/README.md). A carga CatalogoDemo Java foi removida na versão atual do repositório; a inicialização agora vem do SQL ou do painel.
 
-## Publicar depois de validar
+## Roteiro de validação
+
+1. Entre com um cliente já salvo e confira seus pedidos e mensagens.
+2. Configure um prestador e crie um pedido novo de um serviço oferecido por ele. Confira convite, aceite, início e conclusão.
+3. Envie uma avaliação, volte à lista e reabra o pedido. A avaliação deve continuar visível e sem novo formulário para a mesma pessoa.
+4. Registre o pagamento simulado e reabra o pedido. Deve mostrar o pagamento salvo, sem nova simulação. Não há cobrança real.
+5. No /admin/, entre como administrador. Crie uma categoria e um serviço de teste, edite-os e exclua primeiro o serviço e depois a categoria. Não exclua registros usados por pedidos reais.
+6. Confira o catálogo pela conta do cliente e do prestador.
+7. Execute docker compose down e docker compose up -d --no-build --pull never. Confirme que usuários e pedidos permaneceram salvos.
+
+## Acesso temporário pelo Cloudflare
+
+Com o site rodando:
+
+```powershell
+docker run --rm cloudflare/cloudflared:latest tunnel --url http://host.docker.internal:3000
+```
+
+O terminal informa uma URL temporária. Deixe computador, Docker e túnel ativos. O painel fica na mesma URL com /admin/. O endereço muda ao criar outro túnel; o acesso termina ao fechar o processo. O proxy preserva o host e o protocolo HTTPS originais, sem liberar CORS para qualquer site.
+
+## Publicar novas imagens depois de testar
+
+As tags anteriores backend:1.1 e frontend:1.0 foram publicadas na etapa anterior. Esta revisão reserva novas tags, que não foram publicadas pelo assistente:
 
 ```powershell
 docker login
-docker push jlucasgoat/servicoja-backend:1.1
-docker push jlucasgoat/servicoja-frontend:1.0
+docker push jlucasgoat/servicoja-backend:1.2
+docker push jlucasgoat/servicoja-frontend:1.1
 ```
 
-Depois de publicar as duas imagens, outra pessoa pode executar:
+Após publicar e disponibilizar o código revisado, outra pessoa pode configurar .env e executar:
 
 ```powershell
 docker compose pull
 docker compose up -d --no-build
 ```
 
-## Componentes
+O serviço MySQL usa a imagem oficial mysql:8.4, que não precisa ser republicada pela equipe. Para parar sem apagar os dados, use docker compose down.
 
-| Serviço | Acesso | Responsabilidade |
-| --- | --- | --- |
-| frontend | localhost:3000 | Nginx entrega a interface e encaminha /api para backend:8080 |
-| backend | localhost:8080 | API Java, autenticação e regras de negócio |
-| mysql | mysql:3306, apenas na rede interna | Banco no volume mysql_data |
+## Estado da revisão
 
-O banco passa em SELECT 1 antes de o backend iniciar. O frontend pode iniciar antes de a API ficar pronta; aguarde Started ServicoJaApplication e atualize a página. As senhas e a chave JWT ficam no ambiente do backend, não no código entregue ao navegador. A configuração é de desenvolvimento local, com Hibernate ddl-auto=update.
-
-Para parar preservando os dados:
-
-```powershell
-docker compose down
-```
-
-Não use down -v a menos que queira apagar o banco. Não é necessário apagar o volume para instalar a integração.
-
-## Evidências e limites
-
-Na etapa anterior, backend 1.0 e MySQL foram executados e cadastro (201), login (200) e persistência foram confirmados pelo usuário.
-
-Nesta integração, 166 testes JUnit passaram com dependências em cache e um lançador local, pois o Maven não resolveu o cache neste ambiente. Os 16 testes HTTP passaram, assim como a validação Compose e a conferência de sintaxe e tipos com declarações locais.
-
-O usuário confirmou o build Vite/Tailwind e a execução dos três containers, além de testar o fluxo principal pelo navegador. Depois das últimas alterações, reconstrua o frontend e confira a consulta do pagamento já registrado. O motor Docker e o download npm estão bloqueados para o ambiente de edição. As novas imagens não foram publicadas. A cópia integrada não sincroniza automaticamente com futuras mudanças do Lovable.
+As evidências e limites estão em [docs/VALIDACAO.md](../docs/VALIDACAO.md). A validação de configuração não equivale a executar os containers; o painel, a importação SQL e as novas imagens precisam passar pelo roteiro acima no Docker do usuário.
