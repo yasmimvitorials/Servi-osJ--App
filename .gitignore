@@ -20,3 +20,4 @@ target/
 # Sistema operacional
 .DS_Store
 Thumbs.db
+application-local.properties
