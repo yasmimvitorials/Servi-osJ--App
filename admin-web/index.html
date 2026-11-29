@@ -1,81 +1,98 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ServiçoJá · Painel Admin</title>
-<link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ServiçoJá · Painel Admin</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<section id="tela-login" class="centro">
-  <form id="form-login" class="card login">
-    <h1>ServiçoJá</h1>
-    <p class="mudo">Painel administrativo</p>
-    <label>E-mail <input type="email" id="login-email" value="admin@servicoja.com" required></label>
-    <label>Senha <input type="password" id="login-senha" required></label>
-    <label>URL da API <input type="url" id="login-api" required></label>
-    <p id="login-erro" class="erro" hidden></p>
-    <button class="btn primario" type="submit">Entrar</button>
-  </form>
-</section>
+    <section id="tela-login" class="centro">
+        <form id="form-login" class="card login">
+            <h1>ServiçoJá</h1>
+            <p class="mudo">Painel administrativo</p>
+            <label>E-mail <input type="email" id="login-email" placeholder="admin@exemplo.com" required></label>
+            <label>Senha <input type="password" id="login-senha" required></label>
+            <label>URL da API <input type="url" id="login-api" required></label>
+            <p id="login-erro" class="erro" hidden></p>
+            <button class="btn primario" type="submit">Entrar</button>
+        </form>
+    </section>
 
-<section id="tela-app" hidden>
-  <header class="topo">
-    <strong>ServiçoJá · Admin</strong>
-    <nav>
-      <button class="aba ativa" data-aba="categorias">Categorias</button>
-      <button class="aba" data-aba="servicos">Serviços</button>
-    </nav>
-    <button class="btn" id="btn-sair">Sair</button>
-  </header>
+    <section id="tela-app" hidden>
+        <header class="topo">
+            <strong>ServiçoJá · Admin</strong>
+            <nav>
+                <button class="aba ativa" data-aba="categorias">Categorias</button>
+                <button class="aba" data-aba="servicos">Serviços</button>
+            </nav>
+            <button class="btn" id="btn-sair">Sair</button>
+        </header>
 
-  <main>
-    <p id="aviso" class="erro" hidden></p>
+        <main>
+            <p id="aviso" class="erro" hidden></p>
 
-    <div id="aba-categorias" class="card">
-      <div class="barra">
-        <h2>Categorias</h2>
-        <button class="btn primario" id="nova-categoria">+ Nova categoria</button>
-      </div>
-      <div class="rolagem">
-        <table>
-          <thead><tr><th>ID</th><th>Nome</th><th class="acoes">Ações</th></tr></thead>
-          <tbody id="lista-categorias"></tbody>
-        </table>
-      </div>
-    </div>
+            <div id="aba-categorias" class="card">
+                <div class="barra">
+                    <h2>Categorias</h2>
+                    <button class="btn primario" id="nova-categoria">+ Nova categoria</button>
+                </div>
+                <div class="rolagem">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th class="acoes">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-categorias"></tbody>
+                    </table>
+                </div>
+            </div>
 
-    <div id="aba-servicos" class="card" hidden>
-      <div class="barra">
-        <h2>Serviços</h2>
-        <select id="filtro-categoria"></select>
-        <button class="btn primario" id="novo-servico">+ Novo serviço</button>
-      </div>
-      <div class="rolagem">
-        <table>
-          <thead><tr><th>ID</th><th>Nome</th><th>Descrição</th><th>Categoria</th><th class="acoes">Ações</th></tr></thead>
-          <tbody id="lista-servicos"></tbody>
-        </table>
-      </div>
-    </div>
-  </main>
-</section>
+            <div id="aba-servicos" class="card" hidden>
+                <div class="barra">
+                    <h2>Serviços</h2>
+                    <select id="filtro-categoria"></select>
+                    <button class="btn primario" id="novo-servico">+ Novo serviço</button>
+                </div>
+                <div class="rolagem">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th>Descrição</th>
+                                <th>Categoria</th>
+                                <th class="acoes">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-servicos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </section>
 
-<dialog id="modal">
-  <form id="form-modal" method="dialog">
-    <h3 id="modal-titulo"></h3>
-    <label>Nome <input id="m-nome" required></label>
-    <label id="l-desc">Descrição <input id="m-desc"></label>
-    <label id="l-cat">Categoria <select id="m-cat"></select></label>
-    <p id="modal-erro" class="erro" hidden></p>
-    <div class="barra fim">
-      <button type="button" class="btn" id="m-cancelar">Cancelar</button>
-      <button type="submit" class="btn primario">Salvar</button>
-    </div>
-  </form>
-</dialog>
+    <dialog id="modal">
+        <form id="form-modal" method="dialog">
+            <h3 id="modal-titulo"></h3>
+            <label>Nome <input id="m-nome" required></label>
+            <label id="l-desc">Descrição <input id="m-desc"></label>
+            <label id="l-cat">Categoria <select id="m-cat"></select></label>
+            <p id="modal-erro" class="erro" hidden></p>
+            <div class="barra fim">
+                <button type="button" class="btn" id="m-cancelar">Cancelar</button>
+                <button type="submit" class="btn primario">Salvar</button>
+            </div>
+        </form>
+    </dialog>
 
-<script src="app.js"></script>
+    <script src="app.js"></script>
 </body>
+
 </html>
